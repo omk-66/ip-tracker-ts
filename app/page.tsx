@@ -4,12 +4,10 @@ import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Navbar } from '../components/Navbar';
 import { InfoCard } from '../components/InfoCard';
-import 'leaflet/dist/leaflet.css';
-import 'leaflet-defaulticon-compatibility';
-import 'leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css';
 import { IpInfoFaq } from '@/components/IpInfoFaq';
+import 'leaflet/dist/leaflet.css';
 
-// Dynamically import Leaflet map components to avoid SSR issues
+// Dynamic imports for map components
 const MapContainer = dynamic(() => import('react-leaflet').then(mod => mod.MapContainer), { ssr: false });
 const TileLayer = dynamic(() => import('react-leaflet').then(mod => mod.TileLayer), { ssr: false });
 const Marker = dynamic(() => import('react-leaflet').then(mod => mod.Marker), { ssr: false });
@@ -30,7 +28,14 @@ export default function Home() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    (async () => {
+    const loadMapIcons = async () => {
+      if (typeof window !== 'undefined') {
+        await import('leaflet-defaulticon-compatibility');
+        await import('leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css');
+      }
+    };
+
+    const fetchData = async () => {
       try {
         const res = await fetch('https://ipapi.co/json/');
         const data = await res.json();
@@ -38,7 +43,10 @@ export default function Home() {
       } catch {
         setError('Could not retrieve location data.');
       }
-    })();
+    };
+
+    loadMapIcons(); // Safe icon setup
+    fetchData(); // Load IP/location
   }, []);
 
   return (
@@ -75,7 +83,6 @@ export default function Home() {
         )}
       </main>
       <IpInfoFaq />
-
     </div>
   );
 }
